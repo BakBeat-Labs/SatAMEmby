@@ -48,6 +48,11 @@ namespace SaturdayMorningSpecial
                     DisplayName = "Saturday Morning Special",
                     EmbeddedResourcePath = GetType().Namespace + ".Configuration.configPage.html",
                     IsMainConfigPage = true
+                },
+                new PluginPageInfo
+                {
+                    Name = "saturdaymorningspecial.js",
+                    EmbeddedResourcePath = GetType().Namespace + ".Configuration.configPage.js"
                 }
             };
         }
