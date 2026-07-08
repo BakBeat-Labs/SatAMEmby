@@ -1,0 +1,223 @@
+<div id="satamConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="satamConfigForm">
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">Saturday Morning Special</h2>
+                    <p>Programming blocks are built from Emby <b>collections</b> of TV series. Create a collection of your cartoons (and optionally one of youth live-action shows), name them below, and the channel does the rest.</p>
+                </div>
+
+                <div class="selectContainer">
+                    <select is="emby-select" id="selBlock" label="Programming block:"></select>
+                </div>
+
+                <div style="margin: 0 0 1.5em;">
+                    <button is="emby-button" type="button" id="btnAddBlock" class="raised"><span>Add block</span></button>
+                    <button is="emby-button" type="button" id="btnDeleteBlock" class="raised"><span>Delete block</span></button>
+                </div>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="txtName" label="Block name:" required />
+                    <div class="fieldDescription">Shown as the folder name in the channel when more than one block is enabled.</div>
+                </div>
+
+                <label class="checkboxContainer">
+                    <input is="emby-checkbox" type="checkbox" id="chkEnabled" />
+                    <span>Enabled</span>
+                </label>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="txtCartoonCollections" label="Cartoon collection(s):" />
+                    <div class="fieldDescription">Comma-separated names of collections containing animated series.</div>
+                </div>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="txtLiveActionCollections" label="Live-action collection(s):" />
+                    <div class="fieldDescription">Comma-separated names of collections containing youth live-action series.</div>
+                </div>
+
+                <label class="checkboxContainer">
+                    <input is="emby-checkbox" type="checkbox" id="chkIncludeLiveAction" />
+                    <span>Include one live-action episode per block</span>
+                </label>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="txtTargetDuration" label="Block length (minutes):" min="30" max="720" />
+                    <div class="fieldDescription">Total runtime budget for a block. Classic Saturday morning was 180&ndash;240 minutes.</div>
+                </div>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="txtMinEpisode" label="Minimum episode length (minutes):" min="1" max="120" />
+                </div>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="txtMaxEpisode" label="Maximum episode length (minutes):" min="1" max="240" />
+                </div>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="txtMinYear" label="Earliest year (0 = any):" min="0" max="2100" />
+                </div>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="txtMaxYear" label="Latest year (0 = any):" min="0" max="2100" />
+                </div>
+
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="txtExcludedSeries" label="Excluded series:" />
+                    <div class="fieldDescription">Comma-separated series names to leave out of this block.</div>
+                </div>
+
+                <label class="checkboxContainer">
+                    <input is="emby-checkbox" type="checkbox" id="chkPreferUnwatched" />
+                    <span>Prefer unwatched episodes</span>
+                </label>
+
+                <label class="checkboxContainer">
+                    <input is="emby-checkbox" type="checkbox" id="chkShuffleOrder" />
+                    <span>Shuffle lineup order</span>
+                </label>
+
+                <br />
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+                </div>
+
+                <div class="verticalSection">
+                    <p class="fieldDescription">Lineups refresh via the <b>Refresh programming blocks</b> scheduled task (Saturdays at 5 AM by default). Run it manually from Dashboard &gt; Scheduled Tasks to reshuffle right away. Multi-part episodes continue automatically: once part 1 has been watched, the next refresh lines up part 2.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+
+            var pluginId = "ddd5d9b2-0bba-4b7a-b173-a1c2eca6da5d";
+
+            var page = document.querySelector('#satamConfigPage');
+            var config = null;
+            var currentIndex = 0;
+
+            function newBlock() {
+                return {
+                    Id: 'b' + Date.now().toString(16) + Math.floor(Math.random() * 0xffff).toString(16),
+                    Name: 'New Block',
+                    Enabled: true,
+                    CartoonCollections: 'Saturday Morning Cartoons',
+                    LiveActionCollections: 'Saturday Morning Live Action',
+                    IncludeLiveAction: true,
+                    TargetDurationMinutes: 180,
+                    MinEpisodeMinutes: 10,
+                    MaxEpisodeMinutes: 55,
+                    MinYear: 0,
+                    MaxYear: 0,
+                    ExcludedSeries: '',
+                    PreferUnwatched: true,
+                    ShuffleOrder: true
+                };
+            }
+
+            function el(id) {
+                return page.querySelector('#' + id);
+            }
+
+            function renderBlockList() {
+                var sel = el('selBlock');
+                sel.innerHTML = config.Blocks.map(function (b, i) {
+                    return '<option value="' + i + '">' + (b.Name || ('Block ' + (i + 1))) + '</option>';
+                }).join('');
+                sel.value = currentIndex;
+            }
+
+            function renderBlock() {
+                var b = config.Blocks[currentIndex];
+                el('txtName').value = b.Name || '';
+                el('chkEnabled').checked = b.Enabled !== false;
+                el('txtCartoonCollections').value = b.CartoonCollections || '';
+                el('txtLiveActionCollections').value = b.LiveActionCollections || '';
+                el('chkIncludeLiveAction').checked = b.IncludeLiveAction !== false;
+                el('txtTargetDuration').value = b.TargetDurationMinutes || 180;
+                el('txtMinEpisode').value = b.MinEpisodeMinutes || 10;
+                el('txtMaxEpisode').value = b.MaxEpisodeMinutes || 55;
+                el('txtMinYear').value = b.MinYear || 0;
+                el('txtMaxYear').value = b.MaxYear || 0;
+                el('txtExcludedSeries').value = b.ExcludedSeries || '';
+                el('chkPreferUnwatched').checked = b.PreferUnwatched !== false;
+                el('chkShuffleOrder').checked = b.ShuffleOrder !== false;
+            }
+
+            function readBlock() {
+                var b = config.Blocks[currentIndex];
+                b.Name = el('txtName').value;
+                b.Enabled = el('chkEnabled').checked;
+                b.CartoonCollections = el('txtCartoonCollections').value;
+                b.LiveActionCollections = el('txtLiveActionCollections').value;
+                b.IncludeLiveAction = el('chkIncludeLiveAction').checked;
+                b.TargetDurationMinutes = parseInt(el('txtTargetDuration').value) || 180;
+                b.MinEpisodeMinutes = parseInt(el('txtMinEpisode').value) || 10;
+                b.MaxEpisodeMinutes = parseInt(el('txtMaxEpisode').value) || 55;
+                b.MinYear = parseInt(el('txtMinYear').value) || 0;
+                b.MaxYear = parseInt(el('txtMaxYear').value) || 0;
+                b.ExcludedSeries = el('txtExcludedSeries').value;
+                b.PreferUnwatched = el('chkPreferUnwatched').checked;
+                b.ShuffleOrder = el('chkShuffleOrder').checked;
+            }
+
+            function load() {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (cfg) {
+                    config = cfg;
+                    if (!config.Blocks || !config.Blocks.length) {
+                        config.Blocks = [newBlock()];
+                        config.Blocks[0].Name = 'Saturday Morning';
+                    }
+                    currentIndex = 0;
+                    renderBlockList();
+                    renderBlock();
+                    Dashboard.hideLoadingMsg();
+                });
+            }
+
+            page.addEventListener('pageshow', load);
+
+            el('selBlock').addEventListener('change', function () {
+                readBlock();
+                currentIndex = parseInt(this.value);
+                renderBlock();
+            });
+
+            el('btnAddBlock').addEventListener('click', function () {
+                readBlock();
+                config.Blocks.push(newBlock());
+                currentIndex = config.Blocks.length - 1;
+                renderBlockList();
+                renderBlock();
+            });
+
+            el('btnDeleteBlock').addEventListener('click', function () {
+                if (config.Blocks.length <= 1) {
+                    Dashboard.alert('At least one block is required. Disable it instead if you want to turn it off.');
+                    return;
+                }
+                config.Blocks.splice(currentIndex, 1);
+                currentIndex = 0;
+                renderBlockList();
+                renderBlock();
+            });
+
+            el('satamConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                readBlock();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (cfg) {
+                    cfg.Blocks = config.Blocks;
+                    ApiClient.updatePluginConfiguration(pluginId, cfg).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                    });
+                });
+                return false;
+            });
+
+        })();
+    </script>
+</div>
